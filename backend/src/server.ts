@@ -3,6 +3,7 @@ import fastifyCors from "@fastify/cors";
 import fastifyMetrics from "fastify-metrics";
 import fastifyWebsocket from "@fastify/websocket";
 import { runDebateWithAgents, explainAgentRoster } from "./services/debate.js";
+import { serializeDebateFailure } from "./services/public-error.js";
 import { DebateOptions, AgentSpec, DebateHistory } from "../../shared/types.js";
 import { randomUUID } from "crypto";
 
@@ -74,14 +75,7 @@ app.get("/ws/debate", { websocket: true }, (connection, req) => {
     .then((result) =>
       connection.socket.send(JSON.stringify({ type: "complete", data: result }))
     )
-    .catch((err: unknown) =>
-      connection.socket.send(
-        JSON.stringify({
-          type: "error",
-          data: err instanceof Error ? err.message : "Unknown error",
-        })
-      )
-    );
+    .catch(() => connection.socket.send(serializeDebateFailure()));
 });
 
 void app.listen({ port: 3001 }).then(() => {
